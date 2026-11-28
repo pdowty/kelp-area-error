@@ -15,7 +15,6 @@ library(ggplot2)
 
 set.seed(93)
 
-
 # get start time
 start_time <- Sys.time()
 cat("\nStarting....\n")
