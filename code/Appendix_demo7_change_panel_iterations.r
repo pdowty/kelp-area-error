@@ -23,8 +23,20 @@ library(tibble)
 library(dplyr)
 library(MASS)
 
+
+# function generates random variates from normal distr. truncated to neg. values
+get_neg_z <- function(n) {
+  x <- rnorm(2.1*n)
+  neg_x <- x[x<=0][1:n]
+  if (anyNA(neg_x)) {
+    print("error with neg z")
+  } 
+  return(neg_x) 
+}
+
+
 run_chg_iterations <- function(k,rho,A1,A2,Niter) {
-  
+
   # create pairwise correlation matrix for the 4 error sources
   cor_matrix <- matrix(rho, nrow=4, ncol=4)
   diag(cor_matrix) <- 1
