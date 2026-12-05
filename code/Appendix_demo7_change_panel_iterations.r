@@ -8,6 +8,10 @@
 # Calculations are repeated Niter times with each calculation producing
 # estimates of source errors and Ahat.
 #
+# Three of the four error terms are represented by random variates drawn from
+# truncated normal distributions using a Gaussian copula to generate the
+# variates.
+#
 # From the completed iterations is determined: 
 #  - 6 pairwise correlations among the error terms
 #  - variance of Ahat
@@ -23,16 +27,6 @@ library(tibble)
 library(dplyr)
 library(MASS)
 
-
-# function generates random variates from normal distr. truncated to neg. values
-get_neg_z <- function(n) {
-  x <- rnorm(2.1*n)
-  neg_x <- x[x<=0][1:n]
-  if (anyNA(neg_x)) {
-    print("error with neg z")
-  } 
-  return(neg_x) 
-}
 
 
 run_chg_iterations <- function(k,rho,A1,A2,Niter) {
@@ -51,12 +45,34 @@ run_chg_iterations <- function(k,rho,A1,A2,Niter) {
   # error sources for time 1 and time 2
   z1_sim_data <- mvrnorm(n=Niter, mu=rep(0,4), Sigma=cor_matrix)
   z2_sim_data <- mvrnorm(n=Niter, mu=rep(0,4), Sigma=cor_matrix)
-  iter_df_1 <- as.data.frame(z1_sim_data)
-  iter_df_2 <- as.data.frame(z2_sim_data)
-  names(iter_df_1) <- c("zX1","zX2","zX3","zX4")
-  names(iter_df_2) <- c("zX1","zX2","zX3","zX4")
+ 
+  # convert normal distributed data to uniform using CDF transform 
+  u1_sim_data <- pnorm(z1_sim_data)
+  u2_sim_data <- pnorm(z2_sim_data)
   
-  # all 4 error terms at a survey time (1 or 2) share same stdev
+  # now convert uniform data to final distributions: centered Gaussian for
+  # classification error; truncated Gaussian for phenological, tidal, optical.
+  y1_matrix <- cbind(
+    qnorm(u1_sim_data[,1], mean=0, sd=1),
+    qtruncnorm(u1_sim_data[,2], a = -Inf, b = 0, mean=0, sd = 1),
+    qtruncnorm(u1_sim_data[,3], a = -Inf, b = 0, mean=0, sd = 1),
+    qtruncnorm(u1_sim_data[,4], a = -Inf, b = 0, mean=0, sd = 1)
+  )
+  y2_matrix <- cbind(
+    qnorm(u2_sim_data[,1], mean=0, sd=1),
+    qtruncnorm(u2_sim_data[,2], a = -Inf, b = 0, mean=0, sd = 1),
+    qtruncnorm(u2_sim_data[,3], a = -Inf, b = 0, mean=0, sd = 1),
+    qtruncnorm(u2_sim_data[,4], a = -Inf, b = 0, mean=0, sd = 1)
+  )
+  
+  iter_df_1 <- as.data.frame(y1_matrix)
+  iter_df_2 <- as.data.frame(y2_matrix)
+  names(iter_df_1) <- c("zX1","trunczX2","trunczX3","trunczX4")
+  names(iter_df_2) <- c("zX1","trunczX2","trunczX3","trunczX4")
+  
+  ########################
+  
+  # all 4 error terms at survey time 1 & 2 share same stdev
   error_stdev_1 <- k*A1
   error_stdev_2 <- k*A2
   
