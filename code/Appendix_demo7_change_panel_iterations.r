@@ -26,12 +26,13 @@
 library(tibble)
 library(dplyr)
 library(MASS)
+library(truncnorm)
 
 
 
 run_chg_iterations <- function(k,rho,A1,A2,Niter) {
-
-  # create pairwise correlation matrix for the 4 error sources
+  
+  # create correlation matrix for the 4 error sources
   cor_matrix <- matrix(rho, nrow=4, ncol=4)
   diag(cor_matrix) <- 1
   
@@ -79,14 +80,14 @@ run_chg_iterations <- function(k,rho,A1,A2,Niter) {
   # scale error z values to actual error values
   iter_df_1 <- iter_df_1 %>%
     mutate(e1 = zX1 * error_stdev_1,
-           e2 = zX2 * error_stdev_1,
-           e3 = zX3 * error_stdev_1,
-           e4 = zX4 * error_stdev_1)
+           e2 = trunczX2 * error_stdev_1,
+           e3 = trunczX3 * error_stdev_1,
+           e4 = trunczX4 * error_stdev_1)
   iter_df_2 <- iter_df_2 %>%
     mutate(e1 = zX1 * error_stdev_2,
-           e2 = zX2 * error_stdev_2,
-           e3 = zX3 * error_stdev_2,
-           e4 = zX4 * error_stdev_2)
+           e2 = trunczX2 * error_stdev_2,
+           e3 = trunczX3 * error_stdev_2,
+           e4 = trunczX4 * error_stdev_2)
   
   # calc Ahat - estimate of kelp area A1 and A2 and variance of difference
   iter_df_1 <- iter_df_1 %>% mutate(A1hat = A1 + e1 + e2 + e3 + e4)
