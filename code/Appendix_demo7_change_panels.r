@@ -14,6 +14,7 @@ library(tidyr)
 library(ggplot2)
 
 set.seed(93)
+# set.seed(8)
 
 # get start time
 start_time <- Sys.time()
@@ -199,6 +200,47 @@ p_all <- ggplot(data=results_tidy,
            axis.title.y=element_blank(),
            axis.text = element_text(size=9)
          )
+
+# Restructure correlation data to graph empirical error correlations achieved
+results_corr <- results %>%
+  dplyr::select(-N, -corr_A1A2, -var_deltaA, -var_A1hat, -var_A2hat)
+results_corr_long <- results_corr %>%
+  pivot_longer(cols = starts_with("rho_A"), names_to="corr_term",
+               values_to="correlation") %>%
+  mutate(A2_fct = factor(A2), k_fct = factor(k))
+p_corr_empirical <- ggplot(data = results_corr_long,
+                           mapping = aes(y=rho_target, x=correlation,
+                                         color=A2_fct)) +
+  geom_point(alpha=0.6) +
+  theme_bw() +
+  theme(
+   axis.title.x = element_text(margin=margin(t=10)),
+   axis.title.y = element_text(margin=margin(r=10))
+  ) +
+  scale_y_continuous(name="Target Correlation") +
+  scale_x_continuous(name="Empirical Correlation") +
+  scale_color_discrete(name="A2")
+
+
+# based on spread in empirical correlations relative to target try pt graph
+p_all_pt <- ggplot(data=results_tidy,
+                   mapping=aes(x=rho_target_fct, y=y_value, fill=k_fct)) +
+         geom_col(position="dodge", color="gray20", width=0.7) +
+         facet_grid(cols=vars(A2_fct), 
+                    rows=vars(y_variable_fct),
+                    scales="free_y",
+                    switch="y", 
+                    labeller=labeller(A2_fct=A2_names, y_variable_fct=y_var_names)) +
+         theme_bw() +
+         theme(
+           strip.placement="outside",
+           strip.background.y=element_blank(),
+           axis.title.y=element_blank(),
+           axis.text = element_text(size=9)
+         )
+
+
+
 
 
 
