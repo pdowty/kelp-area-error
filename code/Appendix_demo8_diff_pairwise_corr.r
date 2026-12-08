@@ -18,6 +18,7 @@ library(dplyr)
 library(tidyr)
 library(stringr)
 library(ggplot2)
+library(truncnorm)
 
 
 ############################################################################
@@ -275,12 +276,16 @@ pair_data <- results_df2 %>%
                       "rho_A2_e2_e3","rho_A2_e2_e4","rho_A2_e3_e4"), 
                       names_to="error_pair",
                       values_to="correlation") %>%
-  mutate(area_est = str_sub(error_pair,5,6))
+  mutate(area_est = str_sub(error_pair,5,6),
+         error_pair_alt = str_sub(error_pair,8,12))
 
+scenario_labels <- c("1"="Scenario 1", "2"="Scenario 2", "3"="Scenario 3",
+                     "4"="Scenario 4", "5"="Scenario 5", "6"="Scenario 6")
 p2 <- ggplot(data = pair_data,
-             mapping = aes(x=error_pair, y=correlation)) +
+             mapping = aes(x=error_pair_alt, y=correlation)) +
       geom_point() +
-      facet_grid(col=vars(corr_scenario), row=vars(area_est)) +
+      facet_grid(col=vars(corr_scenario), row=vars(area_est),
+                 labeller=labeller(corr_scenario = scenario_labels)) +
       theme_bw() +
       theme(
         axis.title.x = element_text(margin=margin(t=10)),
