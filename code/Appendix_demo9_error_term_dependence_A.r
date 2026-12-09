@@ -34,11 +34,7 @@ scenario_summ_results <- data.frame(
   mean_e1 = numeric(),
   mean_e2 = numeric(),
   mean_e3 = numeric(),
-  mean_e4 = numeric(),
-  corr_A1_A2 = numeric(),
-  var_deltaA = numeric(),
-  var_A1hat = numeric(),
-  var_A2hat = numeric()
+  mean_e4 = numeric()
 )
 sim_data <- data.frame(
   e1 = numeric(),
@@ -48,16 +44,12 @@ sim_data <- data.frame(
   A = numeric()
 )
 
-# create correlation matrix for the 4 error sources
-rho <- 0.5    # uniform target correlation across the six error pairs
-cor_matrix <- matrix(rho, nrow=4, ncol=4)
-diag(cor_matrix) <- 1
 
 for (iA in Avals) {
   
   # use cor_matrix to generate standard normal random variates for the four
-  # error sources 
-  z1_sim_data <- MASS::mvrnorm(n=N, mu=rep(0,4), Sigma=cor_matrix)
+  # error sources (no correlations between error pairs)
+  z1_sim_data <- matrix(rnorm(N*4), nrow=N, ncol=4) 
  
   # convert normal distributed data to uniform using CDF transform 
   u1_sim_data <- pnorm(z1_sim_data)
@@ -97,27 +89,23 @@ for (iA in Avals) {
  
   # add simulations for this pass through A loop to collected simulations
   sim_recs <- err_df %>% mutate(A = rep(iA, times=N))
-  sim_data <- sim_data %>% sim_recs
+  sim_data <- rbind(sim_data, sim_recs)
     
   # make summary record for scenario summary df
   scenario_summ_rec <- data.frame(
     A = iA,
-    rho_e1_e2 = cor(sim_recs$e1, sim_recs$e2) 
-    rho_e1_e3 = cor(sim_recs$e1, sim_recs$e3) 
-    rho_e1_e4 = cor() 
-  rho_e2_e3 = numeric(),
-  rho_e2_e4 = numeric(),
-  rho_e3_e4 = numeric(),
-  mean_e1 = numeric(),
-  mean_e2 = numeric(),
-  mean_e3 = numeric(),
-  mean_e4 = numeric(),
-  corr_A1_A2 = numeric(),
-  var_deltaA = numeric(),
-  var_A1hat = numeric(),
-  var_A2hat = numeric()
-    
+    rho_e1_e2 = cor(sim_recs$e1, sim_recs$e2), 
+    rho_e1_e3 = cor(sim_recs$e1, sim_recs$e3), 
+    rho_e1_e4 = cor(sim_recs$e1, sim_recs$e4), 
+    rho_e2_e3 = cor(sim_recs$e2, sim_recs$e3), 
+    rho_e2_e4 = cor(sim_recs$e2, sim_recs$e4), 
+    rho_e3_e4 = cor(sim_recs$e3, sim_recs$e4), 
+    mean_e1 = mean(sim_recs$e1),
+    mean_e2 = mean(sim_recs$e2), 
+    mean_e3 = mean(sim_recs$e3), 
+    mean_e4 = mean(sim_recs$e4) 
   )
+  scenario_summ_results <- rbind(scenario_summ_results, scenario_summ_rec)  
   
 }   # close for loop through A values
 
