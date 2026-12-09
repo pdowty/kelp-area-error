@@ -14,6 +14,7 @@ library(truncnorm)
 library(ggplot2)
 library(dplyr)
 library(tidyr)
+library(rstatix)
 
 
 # set domain of kelp area (A) values to analyze
@@ -80,12 +81,20 @@ for (iA in Avals) {
   err_df_long <- err_df %>%
     select(e1,e2,e3,e4) %>%
     pivot_longer(cols=starts_with("e"), names_to="error_term", values_to="ha_value")
-  
+ 
+  # if fist pass through loop (A=10ha), make a histogram
+  if (iA==10) {
   phist <- ggplot(data = err_df_long,
                   mapping = aes(y=ha_value)) +
-     geom_histogram(bins=60, fill="coral", color="white") +
+     geom_histogram(aes(x=after_stat(density)), bins=60, fill="coral", color="white") +
      facet_grid(cols = vars(error_term)) +
-     theme_bw()
+     theme_bw() +
+     theme(
+      axis.title.x = element_text(margin=margin(t=10)),
+      axis.title.y = element_text(margin=margin(r=10))
+     ) +
+     scale_y_continuous(name="Error Value (ha)")
+  }
  
   # add simulations for this pass through A loop to collected simulations
   sim_recs <- err_df %>% mutate(A = rep(iA, times=N))
@@ -109,11 +118,30 @@ for (iA in Avals) {
   
 }   # close for loop through A values
 
+# pivot means to long form for graphing
+scenario_means_long <- scenario_summ_results %>%
+  select(A, mean_e1, mean_e2, mean_e3, mean_e4) %>%
+  pivot_longer(cols=starts_with("mean"), names_to="error_term",
+               values_to="error_value")
 
+pmeans <- ggplot(data = scenario_means_long,
+                 mapping = aes(x=A, y=error_value, color=error_term)) +
+  geom_line() +
+  geom_point(size=3) +
+  theme_bw() +
+  theme(
+    axis.title.x = element_text(margin=margin(t=10)),
+    axis.title.y = element_text(margin=margin(r=10))
+  ) +
+  scale_x_continuous(name="A2") +
+  scale_y_continuous(name="Error Expected Value (ha)") +
+  scale_color_discrete(labels=c("mean_e1"="e1 - Classification",
+                                "mean_e2"="e2 - Optical",
+                                "mean_e3"="e3 - Tidal",
+                                "mean_e4"="e4 - Phenological")) 
 
-
-
-
-
+# get error correlation matrix
+corr.out <- scenario_summ_results %>% 
+  cor_test(mean_e1, mean_e2, mean_e3, mean_e4)
 
 
