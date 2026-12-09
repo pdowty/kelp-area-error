@@ -133,7 +133,7 @@ pmeans <- ggplot(data = scenario_means_long,
     axis.title.x = element_text(margin=margin(t=10)),
     axis.title.y = element_text(margin=margin(r=10))
   ) +
-  scale_x_continuous(name="A2") +
+  scale_x_continuous(name="A") +
   scale_y_continuous(name="Error Expected Value (ha)") +
   scale_color_discrete(labels=c("mean_e1"="e1 - Classification",
                                 "mean_e2"="e2 - Optical",
